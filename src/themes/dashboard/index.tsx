@@ -37,18 +37,22 @@ const SummaryPage = lazy(() =>
     default: module.SummaryPage,
   }))
 );
+const ArticlesPage = lazy(() =>
+  import('@/components/ArticlesPage').then((module) => ({
+    default: module.ArticlesPage,
+  }))
+);
 
-type Page = 'home' | 'tracks' | 'summary';
-const pageFromPath = (): Page =>
-  window.location.pathname
+type Page = 'home' | 'tracks' | 'summary' | 'articles';
+const pageFromPath = (): Page => {
+  const path = window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
-    .replace(/\/$/, '') === 'summary'
-    ? 'summary'
-    : window.location.pathname
-          .slice(import.meta.env.BASE_URL.length)
-          .replace(/\/$/, '') === 'tracks'
-      ? 'tracks'
-      : 'home';
+    .replace(/\/$/, '');
+  if (path === 'summary') return 'summary';
+  if (path === 'tracks') return 'tracks';
+  if (path === 'articles' || path.startsWith('articles/')) return 'articles';
+  return 'home';
+};
 
 function Dashboard() {
   const routeSectionRef = useRef<HTMLDivElement>(null);
@@ -75,6 +79,10 @@ function Dashboard() {
       `${import.meta.env.BASE_URL}${next === 'home' ? '' : next}`
     );
     setPage(next);
+    // Notify location-reading pages (ArticlesPage tracks its own sub-route via
+    // popstate) so a nav click resets them even when the page kind is unchanged
+    // — e.g. "文章" clicked while already on an article detail page.
+    window.dispatchEvent(new PopStateEvent('popstate'));
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -146,7 +154,9 @@ function Dashboard() {
           </main>
         }
       >
-        {page === 'summary' ? (
+        {page === 'articles' ? (
+          <ArticlesPage />
+        ) : page === 'summary' ? (
           <SummaryPage
             activities={activities}
             onSelectActivity={(activity) => {
