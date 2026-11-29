@@ -8,7 +8,7 @@
 import type { Locale } from './i18n';
 
 export const DEFAULT_LOCALE: Locale = 'zh';
-export const DEFAULT_THEME: 'light' | 'dark' | 'system' = 'system';
+export const DEFAULT_THEME: 'light' | 'dark' | 'system' = 'light';
 
 /** Avatar shown in ProfileCard; empty renders the placeholder silhouette. */
 export const AVATAR = '';

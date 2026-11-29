@@ -10,11 +10,14 @@
  * should fail loudly, not silently disappear from the list.
  */
 import type { Place } from './places';
+import { matchesEntry } from './search';
 import nodesRaw from '../content/nodes.json';
 
 export interface NodeLink {
   label: string;
   url: string;
+  /** Optional one-line description, shown in the 说明 column on a node page. */
+  desc?: string;
 }
 
 export interface ArticleNode {
@@ -179,18 +182,15 @@ export function matchesArticle(
   node?: string
 ): boolean {
   if (node && article.node !== node) return false;
-  if (excludedTags.some((tag) => article.tags.includes(tag))) return false;
-  if (
-    requiredTags.length > 0 &&
-    !requiredTags.some((tag) => article.tags.includes(tag))
-  ) {
-    return false;
-  }
-  if (terms.length === 0) return true;
-  const haystack = [article.title, article.blurb, ...article.tags, nodeName(article.node)]
+  const haystack = [
+    article.title,
+    article.blurb,
+    ...article.tags,
+    nodeName(article.node),
+  ]
     .join('\n')
     .toLowerCase();
-  return terms.every((term) => haystack.includes(term));
+  return matchesEntry(article.tags, haystack, terms, requiredTags, excludedTags);
 }
 
 /** Distinct tags across `articles`, most frequent first then by name. */

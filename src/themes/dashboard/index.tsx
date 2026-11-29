@@ -1,251 +1,137 @@
 import './index.css';
+import '@/styles/wiki.css';
 import {
   lazy,
   Suspense,
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import type { Activity } from '@/types';
-import {
-  useFilteredActivities,
-  getAvailableYears,
-  extractProvince,
-  getActivityData,
-} from '@/hooks/useActivities';
+import { getActivityData } from '@/hooks/useActivities';
 import { useTheme } from '@/hooks/useTheme';
 import { useLocale } from '@/hooks/useLocale';
-import { Header } from '@/components/Header';
-import { StatsCards } from '@/components/StatsCards';
-import { ContributionHeatmap } from '@/components/ContributionHeatmap';
-import { ActivityLog } from '@/components/ActivityLog';
-import { RouteMap } from '@/components/RouteMap';
-import { CalendarWidget } from '@/components/CalendarWidget';
-import { ProfileCard } from '@/components/ProfileCard';
-import { PersonalBest } from '@/components/PersonalBest';
-import { ChinaMap } from '@/components/ChinaMap';
+import { Header, type NavKey } from '@/components/Header';
+import { parseRoute, type Page } from '@/core/route';
+import { HomePage } from '@/components/HomePage';
+import { ArticlesPage } from '@/components/ArticlesPage';
+import { ArticlePage } from '@/components/ArticlePage';
+import { NodesPage } from '@/components/NodesPage';
+import { NodePage } from '@/components/NodePage';
+import { TagsPage } from '@/components/TagsPage';
+import { TagPage } from '@/components/TagPage';
 
-const TracksPage = lazy(() =>
-  import('@/components/TracksPage').then((module) => ({
-    default: module.TracksPage,
-  }))
-);
-const SummaryPage = lazy(() =>
-  import('@/components/SummaryPage').then((module) => ({
-    default: module.SummaryPage,
-  }))
-);
-const ArticlesPage = lazy(() =>
-  import('@/components/ArticlesPage').then((module) => ({
-    default: module.ArticlesPage,
-  }))
+const PlacesPage = lazy(() =>
+  import('@/components/PlacesPage').then((m) => ({ default: m.PlacesPage }))
 );
 
-type Page = 'home' | 'tracks' | 'summary' | 'articles';
-const pageFromPath = (): Page => {
-  const path = window.location.pathname
-    .slice(import.meta.env.BASE_URL.length)
-    .replace(/\/$/, '');
-  if (path === 'summary') return 'summary';
-  if (path === 'tracks') return 'tracks';
-  if (path === 'articles' || path.startsWith('articles/')) return 'articles';
-  return 'home';
+const BASE = import.meta.env.BASE_URL;
+
+const NAV_OF: Record<Page, NavKey> = {
+  home: 'Home',
+  articles: 'Articles',
+  article: 'Articles',
+  nodes: 'Nodes',
+  node: 'Nodes',
+  tags: 'Tags',
+  tag: 'Tags',
+  places: 'Places',
 };
 
 function Dashboard() {
-  const routeSectionRef = useRef<HTMLDivElement>(null);
-  const activities = getActivityData() as Activity[];
   const { dark, toggle } = useTheme();
-  const { t } = useLocale();
-  const [filter] = useState('all' as const);
-  const [year, setYear] = useState<number | null>(null);
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
-    null
-  );
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
-  const [page, setPage] = useState<Page>(pageFromPath);
+  const { locale, t } = useLocale();
+  const activities = getActivityData() as Activity[];
+
+  const [loc, setLoc] = useState(() => ({
+    path: window.location.pathname,
+    search: window.location.search,
+  }));
 
   useEffect(() => {
-    const onPopState = () => setPage(pageFromPath());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const onPop = () =>
+      setLoc({
+        path: window.location.pathname,
+        search: window.location.search,
+      });
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const navigate = (next: Page) => {
-    window.history.pushState(
-      null,
-      '',
-      `${import.meta.env.BASE_URL}${next === 'home' ? '' : next}`
-    );
-    setPage(next);
-    // Notify location-reading pages (ArticlesPage tracks its own sub-route via
-    // popstate) so a nav click resets them even when the page kind is unchanged
-    // — e.g. "文章" clicked while already on an article detail page.
-    window.dispatchEvent(new PopStateEvent('popstate'));
+
+  const navigate = useCallback((rel: string) => {
+    window.history.pushState(null, '', BASE + rel);
+    setLoc({ path: window.location.pathname, search: window.location.search });
     window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const selectProvince = useCallback((province: string | null) => {
-    setSelectedProvince(province);
-    setSelectedActivity(null);
   }, []);
 
-  const [currentYear] = useState(() => new Date().getFullYear());
-  const years = useMemo(() => getAvailableYears(activities), [activities]);
-  const filtered = useFilteredActivities(activities, filter, year);
-  const heatmapYear = year ?? years[0] ?? currentYear;
+  const route = useMemo(() => parseRoute(loc.path), [loc.path]);
 
-  // Activities filtered to the selected province (for RouteMap)
-  const provinceFiltered = useMemo(() => {
-    if (!selectedProvince) return filtered;
-    return filtered.filter(
-      (a) => extractProvince(a.location_country) === selectedProvince
-    );
-  }, [filtered, selectedProvince]);
+  // Rewrite legacy /summary and /tracks to their canonical paths on load.
+  useEffect(() => {
+    if (route.redirect !== undefined) {
+      window.history.replaceState(null, '', BASE + route.redirect);
+      setLoc({
+        path: window.location.pathname,
+        search: window.location.search,
+      });
+    }
+  }, [route.redirect, loc.path]);
 
-  const selectActivity = useCallback(
-    (activity: Activity | null) => {
-      setSelectedActivity(activity);
-      if (activity) {
-        setSelectedProvince(null);
-        if (window.matchMedia('(max-width: 1023px)').matches) {
-          requestAnimationFrame(() =>
-            routeSectionRef.current?.scrollIntoView({
-              block: 'start',
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-                .matches
-                ? 'instant'
-                : 'smooth',
-            })
-          );
-        }
-        if (
-          year !== null &&
-          new Date(activity.start_date_local).getFullYear() !== year
-        ) {
-          setYear(new Date(activity.start_date_local).getFullYear());
-        }
-      }
-    },
-    [year]
-  );
+  let body: ReactNode;
+  switch (route.page) {
+    case 'articles':
+      body = <ArticlesPage navigate={navigate} search={loc.search} />;
+      break;
+    case 'article':
+      body = <ArticlePage slug={route.param ?? ''} navigate={navigate} />;
+      break;
+    case 'nodes':
+      body = <NodesPage navigate={navigate} />;
+      break;
+    case 'node':
+      body = <NodePage id={route.param ?? ''} navigate={navigate} search={loc.search} />;
+      break;
+    case 'tags':
+      body = <TagsPage navigate={navigate} />;
+      break;
+    case 'tag':
+      body = <TagPage tag={route.param ?? ''} navigate={navigate} search={loc.search} />;
+      break;
+    case 'places':
+      body = (
+        <div className="dashboard">
+          <PlacesPage activities={activities} dark={dark} />
+        </div>
+      );
+      break;
+    case 'home':
+    default:
+      body = <HomePage navigate={navigate} search={loc.search} />;
+      break;
+  }
 
   return (
-    <div
-      className="dashboard min-h-screen bg-[var(--color-bg)]"
-      data-filter={filter}
-    >
+    <div data-filter="all" className="min-h-screen">
       <Header
         dark={dark}
         toggleTheme={toggle}
-        activities={activities}
-        page={page}
-        onNavigate={navigate}
+        active={NAV_OF[route.page]}
+        navigate={navigate}
       />
-
       <Suspense
         fallback={
-          <main
-            className="mx-auto flex min-h-[60vh] max-w-[1400px] items-center justify-center p-6 text-sm text-[var(--color-muted)]"
-            role="status"
-          >
+          <main className="wiki-plain" role="status">
             {t('loading')}
           </main>
         }
       >
-        {page === 'articles' ? (
-          <ArticlesPage />
-        ) : page === 'summary' ? (
-          <SummaryPage
-            activities={activities}
-            onSelectActivity={(activity) => {
-              navigate('home');
-              setYear(null);
-              selectActivity(activity);
-            }}
-          />
-        ) : page === 'tracks' ? (
-          <TracksPage
-            activities={activities}
-            dark={dark}
-            filter={filter}
-            onSelectActivity={selectActivity}
-            onBack={() => {
-              navigate('home');
-              window.scrollTo({ top: 0, behavior: 'instant' });
-            }}
-          />
-        ) : (
-          <main className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_380px]">
-              {/* Left column */}
-              <div className="min-w-0 space-y-6 overflow-hidden">
-                <StatsCards
-                  activities={filtered}
-                  allActivities={activities}
-                  year={year}
-                  filter={filter}
-                  onSelectActivity={selectActivity}
-                />
-                <ContributionHeatmap
-                  activities={activities}
-                  year={heatmapYear}
-                  filter={filter}
-                  onSelectActivity={selectActivity}
-                />
-                <ActivityLog
-                  activities={filtered}
-                  years={years}
-                  year={year}
-                  setYear={(value) => {
-                    setYear(value);
-                    setSelectedActivity(null);
-                    setSelectedProvince(null);
-                  }}
-                  selectedActivity={selectedActivity}
-                  onSelectActivity={selectActivity}
-                  filter={filter}
-                />
-              </div>
-
-              {/* Right column */}
-              <div className="flex min-w-0 flex-col gap-6 overflow-hidden">
-                <ProfileCard activities={activities} filter={filter} />
-                <ChinaMap
-                  activities={filtered}
-                  filter={filter}
-                  selectedProvince={selectedProvince}
-                  onSelectProvince={selectProvince}
-                />
-                <div ref={routeSectionRef} className="scroll-mt-28">
-                  <RouteMap
-                    activities={provinceFiltered}
-                    allActivities={activities}
-                    selectedActivity={selectedActivity}
-                    dark={dark}
-                    onClearSelection={() => setSelectedActivity(null)}
-                    onSelectActivity={selectActivity}
-                  />
-                </div>
-                <PersonalBest
-                  activities={activities}
-                  onSelectActivity={selectActivity}
-                />
-                <CalendarWidget
-                  key={year ?? 'all'}
-                  selectedActivity={selectedActivity}
-                  activities={filtered}
-                  onSelectActivity={selectActivity}
-                />
-              </div>
-            </div>
-          </main>
-        )}
+        <div key={`${loc.path}|${loc.search}`}>{body}</div>
       </Suspense>
-
-      <footer className="border-t border-[var(--color-border)] py-6 text-center text-sm text-[var(--color-muted)]">
-        &copy; {currentYear} Places Page
+      <footer className="wiki-footer">
+        PLACES ·{' '}
+        {locale === 'zh' ? '维护：macEngine' : 'maintained by macEngine'}
       </footer>
     </div>
   );

@@ -1,12 +1,23 @@
 # places_page
 
-A personal page of places I have been to — the [running_page](https://github.com/yihong0618/running_page) idea, but for places instead of runs.
+A personal page of places I have been to — the [running_page](https://github.com/yihong0618/running_page) idea, but for places instead of runs. The whole site is styled after an internal oc_wiki: a five-item top nav, data-table lists, and sidebox filters.
 
-- **Home** — stat cards plus a *Place Log* table (newest first, 16 per page) mirroring running_page's Run Log; click a row to open it on the Wall.
-- **Wall** — the Track Wall layout: detail card (defaults to the most recently added place), map, geo tabs, search, tag pills and a wall of circles carrying place names.
-- Each place has **tags** (many), an optional **link**, a short **description** and an **added** date.
-- **Tabs** drill down by geography: country → province → city (empty levels are skipped; municipalities like 北京 collapse to one row).
-- **Search** works like running_page's tag search: space-separated terms are AND-ed, matched case-insensitively as substrings against name / tags / description. Tag pills are hard filters and are computed from the geographic scope, not from the search result, so they stay clickable.
+## Site structure
+
+Top nav: **Home · Nodes · Articles · Tags · Places**.
+
+| Route | Page |
+|---|---|
+| `/` | Home — one data table mixing **articles and places**, newest first; node bar (全部 · 停车 · 美食 · 旅行 · Places), search, tag Filter and Links aside. |
+| `/nodes` | Nodes index — each node with its description, article count and external links; Stats aside. |
+| `/nodes/<id>` | Node detail — the node header, its resource links, and the articles in that node. |
+| `/articles` | Articles — the same table, articles only (shareable `?node`/`?tag`/`?q` state). |
+| `/articles/<slug>` | Article detail — rendered Markdown with a 本文 + 相关地点 aside. |
+| `/tags` | Tags index — every tag with its count (incl. places), nodes, sample titles and latest date. |
+| `/tags/<tag>` | Tag detail — the mixed article + place table filtered to that tag. |
+| `/places` | The place wall + map (country → province → city tabs, tag pills, search, image export). |
+
+Legacy `/tracks` redirects to `/places` and `/summary` to `/`. Search is AND-combined case-insensitive substrings; the tag Filter dropdowns are any-of / none-of hard filters. Light mode is the default; a header toggle switches to dark and the zh/en toggle controls body strings (nav labels stay English).
 
 ## Add a place
 

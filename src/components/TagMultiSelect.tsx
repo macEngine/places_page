@@ -57,25 +57,22 @@ export function TagMultiSelect({
   const emptyText = locale === 'zh' ? '不限' : "Doesn't matter";
 
   return (
-    <div
-      ref={rootRef}
-      className={`art-ms${selected.length ? ' has' : ''}`}
-    >
+    <div ref={rootRef} className={`ms${open ? ' open' : ''}${selected.length ? ' has' : ''}`}>
       <button
         type="button"
-        className="art-ms-btn"
+        className="ms-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="art-ms-text">
+        <span className="ms-text">
           {selected.length ? selected.join(', ') : emptyText}
         </span>
         <i aria-hidden="true">▾</i>
       </button>
       {open && (
-        <div className="art-ms-menu" role="listbox">
-          <div className="art-ms-q">
+        <div className="ms-menu" role="listbox">
+          <div className="ms-q">
             <input
               ref={searchRef}
               type="search"
@@ -87,7 +84,7 @@ export function TagMultiSelect({
             />
           </div>
           {shown.length === 0 ? (
-            <div className="art-ms-none">
+            <div className="ms-none">
               {locale === 'zh' ? '没有匹配的标签' : 'No matching tags'}
             </div>
           ) : (

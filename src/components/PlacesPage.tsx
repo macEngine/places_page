@@ -20,11 +20,9 @@ const trackPlaceholders = Array.from({ length: 40 }, (_, id) => ({
   delay: id * 20,
 }));
 
-interface TracksPageProps {
+interface PlacesPageProps {
   activities: Activity[];
-  filter: string;
   dark?: boolean;
-  onBack: () => void;
   onSelectActivity?: (a: Activity | null) => void;
 }
 
@@ -103,12 +101,11 @@ const TrackThumb = memo(function TrackThumb({
   );
 });
 
-export function TracksPage({
+export function PlacesPage({
   activities,
-  onBack,
   dark,
   onSelectActivity,
-}: TracksPageProps) {
+}: PlacesPageProps) {
   const { locale } = useLocale();
   const allYears = useMemo(() => getAvailableYears(activities), [activities]);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -299,30 +296,13 @@ export function TracksPage({
   ];
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      {/* Top bar: back + title */}
-      <div className="mb-5 flex items-center gap-4">
-        <button
-          onClick={onBack}
-          className="flex shrink-0 items-center gap-1.5 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
-          {locale === 'zh' ? '返回' : 'Back'}
-        </button>
-        <h1 className="shrink-0 text-lg font-bold">
-          {locale === 'zh' ? '地点墙' : 'Place Wall'}
+    <div className="wiki-plain">
+      <div className="places-head">
+        <h1>
+          Places
+          <span>
+            · {activities.length} {locale === 'zh' ? '个' : ''}
+          </span>
         </h1>
       </div>
 

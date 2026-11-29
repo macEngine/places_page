@@ -29,6 +29,29 @@ export function matchesPlace(
 }
 
 /**
+ * The oc_wiki data-table filter, shared by articles and the mixed Home/Tag
+ * lists so the "Tags / Not Tags" multiselects behave identically everywhere:
+ *  - `noneTags` is none-of (the "Not Tags" dropdown);
+ *  - `anyTags` is ANY-of (the "Tags" dropdown, `inc.some(...)`);
+ *  - `terms` are AND-combined substrings against an already-lowercased
+ *    `haystack` the caller assembles from the row's visible text.
+ */
+export function matchesEntry(
+  tags: readonly string[],
+  haystack: string,
+  terms: readonly string[],
+  anyTags: readonly string[],
+  noneTags: readonly string[]
+): boolean {
+  if (noneTags.some((tag) => tags.includes(tag))) return false;
+  if (anyTags.length > 0 && !anyTags.some((tag) => tags.includes(tag))) {
+    return false;
+  }
+  if (terms.length === 0) return true;
+  return terms.every((term) => haystack.includes(term));
+}
+
+/**
  * Geographic selection, one value per level. A level that is unset means
  * "all". Setting a level clears the deeper ones (handled by the caller).
  */

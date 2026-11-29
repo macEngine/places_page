@@ -12,7 +12,8 @@
     "links": [
       {
         "label": "北京 · OpenStreetMap",
-        "url": "https://www.openstreetmap.org/#map=11/39.90/116.40"
+        "url": "https://www.openstreetmap.org/#map=11/39.90/116.40",
+        "desc": "北京城区地图，找馆子位置用。"
       }
     ]
   },
@@ -23,7 +24,8 @@
     "links": [
       {
         "label": "北京市 · 维基百科",
-        "url": "https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%E5%B8%82"
+        "url": "https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%E5%B8%82",
+        "desc": "北京市的城市与历史背景资料。"
       }
     ]
   }

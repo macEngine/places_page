@@ -1,0 +1,797 @@
+/*
+ * Chrome ported from /tmp/oc_wiki/assets/style.css, with the hardcoded palette
+ * swapped for the app's theme variables so dark mode keeps working. The light
+ * values of --color-* (set in themes/dashboard/index.css) ARE the oc_wiki
+ * palette, so light mode is pixel-for-pixel oc_wiki; the --wiki-* helpers below
+ * carry the incidental greys that oc_wiki hardcoded, with dark overrides.
+ */
+:root {
+  --gx: clamp(20px, 4vw, 64px);
+  --maxw: 1200px;
+  --wiki-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --wiki-band: #e6e8ec; /* node bar */
+  --wiki-head: #f1f3f6; /* dt-head band */
+  --wiki-zebra: #f8f9fb; /* odd table rows */
+  --wiki-hover: #eef3f9; /* row hover */
+  --wiki-input-bg: #f3f4f6;
+  --wiki-input-border: #cfd3da;
+  --wiki-chip-bg: #fff;
+  --wiki-tag-bg: #f9fafb;
+  --wiki-blockquote: #f8fafc;
+}
+.dark {
+  --color-pink: #f472b6;
+  --wiki-band: #2a2a2b;
+  --wiki-head: #262628;
+  --wiki-zebra: #242426;
+  --wiki-hover: #2d2d31;
+  --wiki-input-bg: #2a2a2a;
+  --wiki-input-border: #404040;
+  --wiki-chip-bg: #202020;
+  --wiki-tag-bg: #262626;
+  --wiki-blockquote: #242426;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font:
+    14px/1.7 'Helvetica Neue', Helvetica, Arial, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- header ---------- */
+.wiki-header {
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.wiki-header .nav {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 var(--gx);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.wiki-header .brand {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 20px;
+  color: var(--color-text);
+  text-transform: uppercase;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.wiki-header .brand:hover {
+  text-decoration: none;
+  color: var(--color-accent);
+}
+.wiki-header .brand span {
+  color: var(--color-pink);
+}
+.wiki-header .topics {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+  align-items: center;
+}
+.wiki-header .topics a,
+.wiki-header .topics .navlink {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.wiki-header .topics .navlink.on {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.wiki-header .topics .navlink:hover {
+  color: var(--color-text);
+}
+.wiki-header .hbtns {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: 6px;
+  padding-left: 18px;
+  border-left: 1px solid var(--color-border);
+}
+.wiki-header .hbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.wiki-header .hbtn:hover {
+  background: var(--wiki-head);
+  color: var(--color-text);
+}
+.wiki-header .hbtn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- layout ---------- */
+.wiki-main {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 16px var(--gx);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 22%);
+  gap: 20px;
+}
+.wiki-plain {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 16px var(--gx);
+}
+.wiki-main .col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .wiki-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wiki-footer {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 10px var(--gx) 40px;
+  color: var(--color-muted);
+  font-size: 12.5px;
+}
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+.card.list {
+  padding: 0;
+  overflow: hidden;
+}
+.card.art {
+  padding-top: 14px;
+}
+h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.hint {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.mono {
+  font-family: var(--wiki-mono);
+}
+
+/* ---------- node bar / subbar ---------- */
+.filterbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  background: var(--wiki-band);
+}
+.filterbar.sub {
+  background: var(--color-card);
+}
+.subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.subbar a,
+.subbar button {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  border: 0;
+  line-height: 1.5;
+  cursor: pointer;
+  font-family: inherit;
+}
+.subbar a:hover,
+.subbar button:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+.subbar a.on,
+.subbar button.on {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.subbar small {
+  color: inherit;
+  opacity: 0.75;
+  margin-left: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+/* ---------- data table ---------- */
+.dt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  background: var(--wiki-head);
+  border-bottom: 1px solid var(--color-border);
+}
+.dt-search {
+  flex: 0 1 300px;
+  margin: 0;
+}
+.dt-search input {
+  width: 100%;
+  height: 27px;
+  border: 1px solid var(--wiki-input-border);
+  border-radius: 6px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--color-text);
+  background: var(--wiki-input-bg);
+}
+.dt-search input:focus {
+  outline: 0;
+  border-color: var(--color-accent);
+  background: var(--color-card);
+}
+.dt-head h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.dt-head h2 span {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.dt-wrap {
+  overflow-x: auto;
+}
+table.dt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  margin: 0;
+}
+table.dt th,
+table.dt td {
+  border: 1px solid var(--color-border);
+  padding: 8px 10px;
+  vertical-align: top;
+  text-align: left;
+}
+table.dt tr > *:first-child {
+  border-left: 0;
+}
+table.dt tr > *:last-child {
+  border-right: 0;
+}
+table.dt thead th {
+  border-top: 0;
+}
+table.dt tbody tr:last-child td {
+  border-bottom: 0;
+}
+table.dt th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  padding: 7px 12px;
+  background: var(--color-card);
+}
+table.dt th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+table.dt th.sortable:hover,
+table.dt th.on {
+  color: var(--color-text);
+}
+table.dt tbody tr:nth-child(odd) {
+  background: var(--wiki-zebra);
+}
+table.dt tbody tr:hover {
+  background: var(--wiki-hover);
+}
+.c-id {
+  white-space: nowrap;
+}
+.id {
+  font-family: var(--wiki-mono);
+  font-weight: 700;
+  color: var(--color-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-size: inherit;
+}
+.id:hover {
+  text-decoration: underline;
+}
+.c-name {
+  width: 100%;
+}
+.name {
+  font-weight: 600;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.name:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.blurb {
+  color: var(--color-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.c-node,
+.c-date {
+  white-space: nowrap;
+}
+.c-date {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.c-tags {
+  min-width: 190px;
+  max-width: 260px;
+  white-space: normal;
+}
+.c-tags .cite {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.chip {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 11.5px;
+  padding: 1px 7px;
+  margin: 1px 3px 1px 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--wiki-chip-bg);
+  color: var(--color-muted);
+  line-height: 1.5;
+  cursor: pointer;
+  font-family: inherit;
+}
+.chip:hover {
+  text-decoration: none;
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+.chip.on {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+.npill {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  line-height: 1.5;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-block;
+}
+.npill:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+tr.noresult td {
+  text-align: center;
+  color: var(--color-muted);
+  padding: 24px;
+}
+.empty {
+  padding: 28px 20px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* ---------- sideboxes ---------- */
+.sidebox {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.sidebox .h {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  border-radius: 10px 10px 0 0;
+}
+.sidebox .h::before {
+  content: '➜ ';
+  color: var(--color-accent);
+}
+.sidebox .b {
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 0 0 10px 10px;
+}
+.sidebox .b p {
+  margin: 0 0 6px;
+}
+.sidebox .b p:last-child {
+  margin-bottom: 0;
+}
+.sidebox .b ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.sidebox .b li {
+  margin: 4px 0;
+}
+.sidebox:has(.ms.open) {
+  position: relative;
+  z-index: 40;
+}
+.filter .fl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-accent);
+  margin: 8px 0 4px;
+}
+.filter .fl:first-child {
+  margin-top: 0;
+}
+.sidebox .st {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+.sidebox .st .k {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.sidebox .st .v {
+  font-size: 24px;
+  font-weight: 800;
+  font-family: var(--wiki-mono);
+  line-height: 1.2;
+}
+
+/* ---------- multiselect ---------- */
+.ms {
+  position: relative;
+  font-size: 12.5px;
+}
+.ms-btn {
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--wiki-input-border);
+  border-radius: 6px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 12.5px;
+  background: var(--color-card);
+  color: var(--color-muted);
+  cursor: pointer;
+  text-align: left;
+}
+.ms-btn .ms-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms.has .ms-btn {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+.ms-btn i {
+  font-style: normal;
+  color: var(--color-muted);
+  flex: none;
+}
+.ms-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  max-height: 260px;
+  overflow: auto;
+  padding: 4px 0;
+}
+.ms-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-border);
+}
+.ms-menu label:last-child {
+  border-bottom: 0;
+}
+.ms-menu label:hover {
+  background: var(--wiki-hover);
+}
+.ms-menu input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #16a34a;
+}
+.ms-menu .ms-q {
+  position: sticky;
+  top: 0;
+  background: var(--color-card);
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--color-border);
+  z-index: 1;
+}
+.ms-menu .ms-q input {
+  width: 100%;
+  height: 26px;
+  border: 1px solid var(--wiki-input-border);
+  border-radius: 5px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12.5px;
+  accent-color: initial;
+  background: var(--color-card);
+  color: var(--color-text);
+}
+.ms-menu .ms-none {
+  padding: 8px 10px;
+  color: var(--color-muted);
+}
+.ms-menu span {
+  flex: 1;
+  color: var(--color-text);
+}
+.ms-menu small {
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+/* ---------- node links table (資源 / 說明) ---------- */
+table.lt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+table.lt.nl {
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+table.lt th,
+table.lt td {
+  border: 1px solid var(--color-border);
+  padding: 6px 10px;
+  vertical-align: top;
+}
+table.lt th {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--wiki-zebra);
+}
+table.lt tbody tr:nth-child(even) {
+  background: var(--wiki-zebra);
+}
+table.lt tbody tr:hover {
+  background: var(--wiki-hover);
+}
+table.lt td:first-child {
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ---------- breadcrumb / node head ---------- */
+.crumb {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.crumb a {
+  color: var(--color-muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.crumb a:hover {
+  color: var(--color-text);
+}
+.crumb span {
+  margin: 0 6px;
+}
+.nodehead {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.nodehead .ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.nodehead .crumb {
+  font-size: 12.5px;
+}
+.nodehead h1 {
+  margin: 0;
+  font-size: 17px;
+  display: inline;
+}
+.nodehead .desc {
+  color: var(--color-muted);
+  font-size: 13px;
+  display: inline;
+  margin-left: 10px;
+}
+.nodehead .cnt {
+  margin-left: auto;
+  text-align: right;
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.nodehead .cnt b {
+  font-size: 17px;
+  font-family: var(--wiki-mono);
+  color: var(--color-text);
+  margin-right: 6px;
+}
+
+/* ---------- tag detail ---------- */
+.tag {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--wiki-tag-bg);
+  color: var(--color-text);
+  display: inline-block;
+}
+.meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* article detail */
+.card.art h1 {
+  font-size: 20px;
+  margin: 8px 0 8px;
+  letter-spacing: 0.01em;
+}
+.card.art .meta {
+  margin: 2px 0 14px;
+}
+.card.art .meta .chip {
+  margin: 0;
+}
+.card.art .meta .mono {
+  font-size: 12.5px;
+}
+
+/* tag detail head */
+.tag-h1 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.tag.tag-big {
+  font-size: 16px;
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+/* cite lines in the Tags index 包含 column */
+.cite {
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.cite .n {
+  color: var(--color-muted);
+  font-family: var(--wiki-mono);
+  margin-right: 4px;
+}
+
+/* ---------- places title bar ---------- */
+.places-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.places-head .crumb {
+  font-size: 13px;
+}
+.places-head h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.places-head h1 span {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-muted);
+}

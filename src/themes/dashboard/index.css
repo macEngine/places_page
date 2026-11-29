@@ -3,15 +3,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-bg: #f5f5f5;
+  --color-bg: #f5f6f8;
   --color-card: #ffffff;
-  --color-border: #d4d4d4;
-  --color-text: #1f2328;
-  --color-muted: #626262;
+  --color-border: #e5e7eb;
+  --color-text: #111827;
+  --color-muted: #6b7280;
   --color-run: #f97316;
   --color-on-accent: #ffffff;
-  --color-all: #0c4a6e;
+  --color-all: #0f3d6e;
   --color-accent: var(--color-all);
+  --color-pink: #e11d74;
 }
 
 .dark {
@@ -86,28 +87,6 @@ body {
 .dashboard .exporting button {
   outline: none !important;
   box-shadow: none !important;
-}
-
-.dashboard .heatmap-card,
-.dashboard .activity-log-card {
-  container-type: inline-size;
-}
-.heatmap-scroll-hint,
-.table-scroll-hint {
-  display: none;
-}
-@container (max-width: 840px) {
-  .heatmap-scroll-hint {
-    display: block;
-  }
-}
-@container (max-width: 640px) {
-  .table-scroll-hint {
-    display: block;
-  }
-}
-.dashboard button:not(.heatmap-day):not(.calendar-day):not(.track-thumb) {
-  min-width: 32px;
 }
 
 /* Skip offscreen SVG paint/layout, but include every route in image exports. */
