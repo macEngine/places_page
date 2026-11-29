@@ -435,6 +435,13 @@ table.art-dt tbody tr:hover {
   padding-left: 22px;
   margin: 10px 0;
 }
+/* tailwind preflight resets list-style; restore the markers for prose */
+.article-body ul {
+  list-style: disc;
+}
+.article-body ol {
+  list-style: decimal;
+}
 .article-body li {
   margin: 4px 0;
 }
