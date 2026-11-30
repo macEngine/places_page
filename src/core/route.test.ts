@@ -10,6 +10,7 @@ describe('parseRoute', () => {
     expect(at('/articles')).toEqual({ page: 'articles' });
     expect(at('/tags')).toEqual({ page: 'tags' });
     expect(at('/places')).toEqual({ page: 'places' });
+    expect(at('/running')).toEqual({ page: 'running' });
   });
 
   it('maps detail routes and decodes the parameter', () => {

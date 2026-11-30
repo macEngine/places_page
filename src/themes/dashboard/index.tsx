@@ -27,6 +27,10 @@ const PlacesPage = lazy(() =>
   import('@/components/PlacesPage').then((m) => ({ default: m.PlacesPage }))
 );
 
+const RunningPage = lazy(() =>
+  import('@/running/RunningPage').then((m) => ({ default: m.RunningPage }))
+);
+
 const BASE = import.meta.env.BASE_URL;
 
 const NAV_OF: Record<Page, NavKey> = {
@@ -38,6 +42,7 @@ const NAV_OF: Record<Page, NavKey> = {
   tags: 'Tags',
   tag: 'Tags',
   places: 'Places',
+  running: 'Running',
 };
 
 function Dashboard() {
@@ -103,6 +108,13 @@ function Dashboard() {
       body = (
         <div className="dashboard">
           <PlacesPage activities={activities} dark={dark} />
+        </div>
+      );
+      break;
+    case 'running':
+      body = (
+        <div className="dashboard">
+          <RunningPage dark={dark} />
         </div>
       );
       break;

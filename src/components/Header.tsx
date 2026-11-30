@@ -1,6 +1,6 @@
 import { useLocale } from '../hooks/useLocale';
 
-export type NavKey = 'Home' | 'Nodes' | 'Articles' | 'Tags' | 'Places';
+export type NavKey = 'Home' | 'Nodes' | 'Articles' | 'Tags' | 'Places' | 'Running';
 
 interface HeaderProps {
   dark: boolean;
@@ -19,6 +19,7 @@ const NAV: { label: NavKey; to: string }[] = [
   { label: 'Articles', to: 'articles' },
   { label: 'Tags', to: 'tags' },
   { label: 'Places', to: 'places' },
+  { label: 'Running', to: 'running' },
 ];
 
 export function Header({ dark, toggleTheme, active, navigate }: HeaderProps) {

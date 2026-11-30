@@ -11,7 +11,8 @@ export type Page =
   | 'node'
   | 'tags'
   | 'tag'
-  | 'places';
+  | 'places'
+  | 'running';
 
 export interface Route {
   page: Page;
@@ -56,6 +57,8 @@ export function parseRoute(
   if (tag) return { page: 'tag', param: decodeURIComponent(tag[1]) };
 
   if (path === 'places') return { page: 'places' };
+
+  if (path === 'running') return { page: 'running' };
 
   return { page: 'home' };
 }

@@ -1,0 +1,53 @@
+# Manual-trigger sync of the running data from the running_page repo.
+#
+# Run it from Actions -> "Sync running data" -> Run workflow. There is no cron:
+# the data moves only when a human asks for it.
+#
+# It commits any change and then explicitly re-dispatches pages.yml, because a
+# push made with GITHUB_TOKEN does NOT fire other `on: push` workflows — so the
+# deploy would otherwise never run. On Cloudflare Pages the git push alone will
+# trigger the build, so the "trigger deploy" step below can be deleted once
+# hosting moves there.
+name: Sync running data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-running
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync data from running_page
+        run: tools/sync-running.sh
+
+      - name: Commit and push if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain src/data/running)" ]; then
+            echo "no new activities"
+            exit 0
+          fi
+          count="$(node -e 'const a=require("./src/data/running/activities.json");process.stdout.write(String(a.length))')"
+          newest="$(node -e 'const a=require("./src/data/running/activities.json");process.stdout.write(a.reduce((m,x)=>x.start_date_local>m?x.start_date_local:m,""))')"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/data/running
+          git commit -m "running: sync activities (${count} activities, newest ${newest})"
+          git push
+          # GITHUB_TOKEN pushes don't fire on:push, so kick the deploy by hand.
+          gh workflow run pages.yml --ref main

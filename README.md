@@ -4,7 +4,7 @@ A personal page of places I have been to — the [running_page](https://github.c
 
 ## Site structure
 
-Top nav: **Home · Nodes · Articles · Tags · Places**.
+Top nav: **Home · Nodes · Articles · Tags · Places · Running**.
 
 | Route | Page |
 |---|---|
@@ -16,6 +16,7 @@ Top nav: **Home · Nodes · Articles · Tags · Places**.
 | `/tags` | Tags index — every tag with its count (incl. places), nodes, sample titles and latest date. |
 | `/tags/<tag>` | Tag detail — the mixed article + place table filtered to that tag. |
 | `/places` | The place wall + map (country → province → city tabs, tag pills, search, image export). |
+| `/running` | The running track wall + route map (year + Run/Walk filters, tag pills, search, per-track SVG thumbnails, image export). Ported from running_page. |
 
 Legacy `/tracks` redirects to `/places` and `/summary` to `/`. Search is AND-combined case-insensitive substrings; the tag Filter dropdowns are any-of / none-of hard filters. Light mode is the default; a header toggle switches to dark and the zh/en toggle controls body strings (nav labels stay English).
 
@@ -52,6 +53,26 @@ blurb: 一句话摘要，显示在列表表格里。
 - Validation is strict: a malformed article throws at load time, so `npm run test` goes red rather than silently dropping the file.
 
 Then commit and push — GitHub Actions rebuilds and redeploys.
+
+## Running
+
+`/running` is the **tracks tab** ported from [running_page](https://github.com/macEngine/running_page): a wall of per-track SVG thumbnails, a MapLibre route map (Carto Voyager style, no token), year and Run/Walk filters, tag pills, whitespace-AND search over name/tags/note, sort, a selected-track detail card, and PNG export. All of its code lives under `src/running/` so it never collides with the Places code.
+
+**Where the data lives.** Two files, committed into the repo:
+
+- `src/data/running/activities.json` — the runs/walks (from Keep).
+- `src/data/running/annotations.json` — per-activity titles, tags, notes and links, keyed on `start_date_local`.
+
+Both are imported at build time (`src/running/data.ts`), so there is no runtime fetch.
+
+**Source of truth.** The running_page repo owns this data. Activities come from its data sync, and **annotations are edited there** (`src/static/annotations.json` in running_page). They are copied here by the sync below — do not hand-edit the files under `src/data/running/`.
+
+**How to refresh (manual, no cron):**
+
+- Locally: `tools/sync-running.sh` (downloads from running_page's `master`), or `tools/sync-running.sh --from /path/to/running_page` to copy from a local checkout. It validates the JSON in a temp dir first and never overwrites the committed files on a failed download.
+- On GitHub: **Actions → "Sync running data" → Run workflow**. It runs the same script, commits any change as `github-actions[bot]`, and re-dispatches the Pages deploy (a `GITHUB_TOKEN` push does not fire `on: push`). Prints "no new activities" and stops when nothing changed.
+
+There is deliberately **no scheduled sync** — the data moves only when you ask for it.
 
 ## Develop
 

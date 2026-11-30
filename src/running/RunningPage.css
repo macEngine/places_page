@@ -1,0 +1,18 @@
+/*
+ * The one non-Tailwind rule the ported tracks grid needs, lifted from
+ * running_page's `src/themes/dashboard/index.css`. Kept in the running
+ * namespace (places_page's own dashboard index.css does not define
+ * `.track-cell-paint`).
+ *
+ * content-visibility skips paint/layout for the offscreen thumbnails but also
+ * clips overflow, so it lives on the inner `.track-cell-paint` box — never on
+ * `.track-cell`, which must let the hover card hang below the thumb. The export
+ * path forces it visible so every route lands in the PNG.
+ */
+.dashboard .run-track-cell-paint {
+  content-visibility: auto;
+  contain-intrinsic-size: 80px 80px;
+}
+.dashboard .exporting .run-track-cell-paint {
+  content-visibility: visible;
+}
