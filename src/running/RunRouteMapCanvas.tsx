@@ -28,6 +28,17 @@ const LIGHT_STYLE =
 const DARK_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
+// Shared by the route lines and the overview dots so a dot matches its line.
+const ROUTE_COLOR: maplibregl.ExpressionSpecification = [
+  'match',
+  ['get', 'type'],
+  'Run',
+  '#f97316',
+  'Ride',
+  '#3b82f6',
+  '#4dd2ff',
+];
+
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -122,6 +133,25 @@ export function RunRouteMapCanvas({
     });
   }, [activities, selectedActivity, displayActivity]);
 
+  // One dot per route, placed at the midpoint of the track. At city/country
+  // zoom a 2px line is a barely visible speck; the dots (same size/style as
+  // the Places map) make each route findable and hoverable from far away.
+  const dots = useMemo(
+    () =>
+      routes.map((route) => {
+        const coords = route.geometry.coordinates;
+        return {
+          type: 'Feature' as const,
+          properties: route.properties,
+          geometry: {
+            type: 'Point' as const,
+            coordinates: coords[Math.floor(coords.length / 2)],
+          },
+        };
+      }),
+    [routes]
+  );
+
   const routeBounds = useMemo(() => {
     const bounds = new maplibregl.LngLatBounds();
     for (const route of routes) {
@@ -165,26 +195,43 @@ export function RunRouteMapCanvas({
         type: 'line',
         source: 'routes',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ROUTE_COLOR },
+      });
+    }
+    const dotData = { type: 'FeatureCollection' as const, features: dots };
+    const dotSource = map.getSource('route-dots') as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (dotSource) {
+      dotSource.setData(dotData);
+    } else {
+      map.addSource('route-dots', { type: 'geojson', data: dotData });
+      map.addLayer({
+        id: 'route-dots',
+        type: 'circle',
+        source: 'route-dots',
         paint: {
-          'line-color': [
-            'match',
-            ['get', 'type'],
-            'Run',
-            '#f97316',
-            'Ride',
-            '#3b82f6',
-            '#4dd2ff',
-          ],
+          'circle-radius': 7,
+          'circle-color': ROUTE_COLOR,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': 'rgba(255,255,255,0.85)',
+          'circle-opacity': 0.9,
         },
       });
     }
+    // With one route selected the line itself is the subject; hide the dots.
+    map.setLayoutProperty(
+      'route-dots',
+      'visibility',
+      selectedActivity ? 'none' : 'visible'
+    );
     map.setPaintProperty('routes', 'line-width', selectedActivity ? 3.5 : 2);
     map.setPaintProperty('routes', 'line-opacity', selectedActivity ? 1 : 0.7);
     if (fittedRef.current !== routes) {
       fittedRef.current = routes;
       fitRoutes();
     }
-  }, [routes, selectedActivity, fitRoutes]);
+  }, [routes, dots, selectedActivity, fitRoutes]);
 
   useEffect(() => {
     if (!containerRef.current || !panelRef.current) return;
@@ -230,10 +277,11 @@ export function RunRouteMapCanvas({
       map.getCanvas().style.cursor = '';
     };
     const onMove = (event: maplibregl.MapMouseEvent) => {
-      if (!map.getLayer('routes-hit')) return hidePopup();
-      const [feature] = map.queryRenderedFeatures(event.point, {
-        layers: ['routes-hit'],
-      });
+      const layers = ['route-dots', 'routes-hit'].filter((id) =>
+        map.getLayer(id)
+      );
+      if (!layers.length) return hidePopup();
+      const [feature] = map.queryRenderedFeatures(event.point, { layers });
       const key = feature?.properties?.key as string | undefined;
       const {
         byKey,
