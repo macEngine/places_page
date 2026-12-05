@@ -269,5 +269,46 @@
       },
       "crosscheck": "baidu POI API blocked (need_recaptcha) on 2026-12-05; OSM nominatim 前海博物馆 = 113.878016,22.522819 WGS84, ~85 m from URL center -> center accepted"
     }
+  },
+  {
+    "name": "滹沱宾馆",
+    "wgs84": [
+      114.536069,
+      38.115817
+    ],
+    "gcj02": [
+      114.541972,
+      38.116363
+    ],
+    "bd09": [
+      114.548571,
+      38.122017
+    ],
+    "zoom": 19.0,
+    "country": "中国",
+    "province": "河北",
+    "city": "石家庄",
+    "tags": [
+      "石家庄",
+      "长安区",
+      "酒店",
+      "滹沱河",
+      "想去"
+    ],
+    "link": "https://raw.githubusercontent.com/macEngine/places_page/main/public/img/places/hutuo-hotel-2026-12-05.jpg",
+    "desc": "柳源路20号，滹沱河生态岛旁。帖子《石家庄滹沱宾馆印象》：园区草木葱郁、环境清幽，夜晚灯火喷泉夜景动人，客房简约舒适；一行人游滹沱河生态岛后傍晚入住。",
+    "added": "2026-12-05",
+    "_source": {
+      "provider": "baidu",
+      "projection": "bd09mc",
+      "poi_uid": "05c6c7636677abea9cf779e7",
+      "coord_origin": "baidu_search_result_xy",
+      "raw": "https://map.baidu.com/search/%E6%BB%B9%E6%B2%B1%E5%AE%BE%E9%A6%86/@12751627.35,4570052.46,19z?querytype=s&wd=%E6%BB%B9%E6%B2%B1%E5%AE%BE%E9%A6%86&c=150&src=0&pn=0&sug=1&l=15&from=webmap&sug_forward=05c6c7636677abea9cf779e7",
+      "offset_from_wgs84_m": {
+        "bd09": 1292.8,
+        "gcj02": 519.9
+      },
+      "crosscheck": "Baidu qt=inf blocked (need_recaptcha) on 2026-12-05; @x,y here is the POI point from the qt=s search result (uid 05c6c7636677abea9cf779e7, addr 柳源路20号) fetched via headless Chromium, not a map center"
+    }
   }
 ]
