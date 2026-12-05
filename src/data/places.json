@@ -229,5 +229,45 @@
         "gcj02": 541.3
       }
     }
+  },
+  {
+    "name": "前海博物馆",
+    "wgs84": [
+      113.877194,
+      22.522673
+    ],
+    "gcj02": [
+      113.882089,
+      22.519631
+    ],
+    "bd09": [
+      113.888505,
+      22.525968
+    ],
+    "zoom": 19.0,
+    "country": "中国",
+    "province": "广东",
+    "city": "深圳",
+    "tags": [
+      "深圳",
+      "南山区",
+      "博物馆",
+      "想去"
+    ],
+    "link": "https://raw.githubusercontent.com/macEngine/places_page/main/public/img/places/qianhai-museum-2026-12-05.jpg",
+    "desc": "William Long 推文《深圳前海博物馆游记》：门票免费，展品比整个福田区所有博物馆加起来还多，大多是从中国国家博物馆借来的文物，不少是重量级镇馆之宝。待去。",
+    "added": "2026-12-05",
+    "_source": {
+      "provider": "baidu",
+      "projection": "bd09mc",
+      "poi_uid": "9d6afaefdd1356f55fbe86ce",
+      "coord_origin": "url_center_UNVERIFIED",
+      "raw": "https://map.baidu.com/search/%E5%89%8D%E6%B5%B7%E5%8D%9A%E7%89%A9%E9%A6%86/@12678148.304913448,2558275.50279435,19z?querytype=s&da_src=shareurl&wd=%E5%89%8D%E6%B5%B7%E5%8D%9A%E7%89%A9%E9%A6%86&c=131&src=0&wd2=%E6%B7%B1%E5%9C%B3%E5%B8%82%E5%8D%97%E5%B1%B1%E5%8C%BA&pn=0&sug=1&l=15&b=(12959800,4825947;12970616,4831763)&from=webmap&biz_forward=%7B%22scaler%22:2,%22styles%22:%22pl%22%7D&sug_forward=9d6afaefdd1356f55fbe86ce&device_ratio=2",
+      "offset_from_wgs84_m": {
+        "bd09": 1218.1,
+        "gcj02": 606.0
+      },
+      "crosscheck": "baidu POI API blocked (need_recaptcha) on 2026-12-05; OSM nominatim 前海博物馆 = 113.878016,22.522819 WGS84, ~85 m from URL center -> center accepted"
+    }
   }
 ]
