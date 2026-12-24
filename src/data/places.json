@@ -313,5 +313,49 @@
       },
       "crosscheck": "Baidu qt=inf blocked (need_recaptcha) on 2026-12-05; @x,y here is the POI point from the qt=s search result (uid 05c6c7636677abea9cf779e7, addr 柳源路20号) fetched via headless Chromium, not a map center"
     }
+  },
+  {
+    "name": "长白山华美胜地旅游度假区",
+    "wgs84": [
+      127.531209,
+      41.977388
+    ],
+    "gcj02": [
+      127.537043,
+      41.979654
+    ],
+    "bd09": [
+      127.543481,
+      41.985786
+    ],
+    "zoom": 15.0,
+    "country": "中国",
+    "province": "吉林",
+    "city": "白山",
+    "tags": [
+      "白山",
+      "抚松县",
+      "长白山",
+      "度假",
+      "滑雪",
+      "温泉",
+      "亲子",
+      "想去"
+    ],
+    "link": "https://blogimg.niuge6.com/i/2094143519043.png",
+    "desc": "截图推荐：长白山滑雪、冰钓、UTV、雪上摩托，零下20度泡温泉；孩子玩雪很开心。位于吉林省白山市抚松县漫江镇，原长白山鲁能胜地。待去。",
+    "added": "2026-12-24",
+    "_source": {
+      "provider": "trip.com",
+      "projection": "gcj02_degrees",
+      "poi_id": 118101360,
+      "coord_origin": "trip.com_structured_data",
+      "raw": "https://www.trip.com/travel-guide/attraction/fusong/changbai-mountains-huamei-resort-118101360/",
+      "offset_from_wgs84_m": {
+        "bd09": 1378.8,
+        "gcj02": 544.1
+      },
+      "crosscheck": "Trip.com lists 127.537043,41.979654. Its China coordinates were verified as GCJ-02 by comparing Trip.com's Shanghai Museum coordinate with OSM WGS-84 converted to GCJ-02 (8.8 m difference); converted here to WGS-84 for MapLibre."
+    }
   }
 ]
