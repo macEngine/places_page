@@ -29,6 +29,8 @@ const LIGHT_STYLE =
 const DARK_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
+const HOVER_LOCK_DELAY_MS = 3000;
+
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -268,6 +270,14 @@ export function RouteMapCanvas({
     };
     popupLayoutRef.current = refreshPopupLayout;
 
+    let hoverLockTimer: number | null = null;
+    let hoveredId: number | null = null;
+    let preservePopupStateOnClose = false;
+    const clearHoverLockTimer = () => {
+      if (hoverLockTimer !== null) window.clearTimeout(hoverLockTimer);
+      hoverLockTimer = null;
+    };
+
     const bindPopupElement = () => {
       const element = popup.getElement();
       if (!element || boundPopupElements.has(element)) return;
@@ -288,6 +298,9 @@ export function RouteMapCanvas({
     };
 
     popup.on('close', () => {
+      if (preservePopupStateOnClose) return;
+      clearHoverLockTimer();
+      hoveredId = null;
       pinnedRef.current = null;
       cancelAnimationFrame(layoutFrame);
     });
@@ -297,39 +310,93 @@ export function RouteMapCanvas({
     });
     const byId = (id: unknown) =>
       pointsRef.current.find((p) => p.activity.run_id === Number(id));
-    const show = (feature: maplibregl.MapGeoJSONFeature) => {
-      const hit = byId(feature.properties?.run_id);
-      if (!hit) return;
+    const popupPlacement = (lngLat: [number, number]) => {
+      const point = map.project(lngLat);
+      const container = map.getContainer();
+      const vertical = point.y <= container.clientHeight / 2 ? 'top' : 'bottom';
+      const preferredWidth = 280;
+      const popupHalfWidth = preferredWidth / 2;
+      const edgePadding = 12;
+      let anchor: NonNullable<maplibregl.PopupOptions['anchor']> = vertical;
+      let availableWidth =
+        2 *
+        Math.min(
+          point.x - edgePadding,
+          container.clientWidth - point.x - edgePadding
+        );
+      if (point.x < popupHalfWidth + edgePadding) {
+        anchor = `${vertical}-left`;
+        availableWidth = container.clientWidth - point.x - edgePadding;
+      } else if (
+        point.x >
+        container.clientWidth - popupHalfWidth - edgePadding
+      ) {
+        anchor = `${vertical}-right`;
+        availableWidth = point.x - edgePadding;
+      }
+      return {
+        anchor,
+        maxWidth: Math.max(1, Math.min(preferredWidth, availableWidth)),
+      };
+    };
+    const showHit = (hit: {
+      activity: Activity;
+      lngLat: [number, number];
+    }) => {
+      // Choose from the marker position, not the popup's transient content
+      // height. setHTML() briefly measures an uncapped lazy image, which can
+      // otherwise make MapLibre pick the wrong direction when switching dots.
+      const placement = popupPlacement(hit.lngLat);
+      popup.options.anchor = placement.anchor;
+      popup.setMaxWidth(`${Math.floor(placement.maxWidth)}px`);
       popup
-          .setLngLat(hit.lngLat)
-          .setHTML(
-            popupHtml(hit.activity, zhRef.current, {
-              clickableTags: Boolean(onTagClickRef.current),
-            })
-          );
-      // addTo() internally remove()s first, which fires 'close' and would
-      // clear the pin — only attach when not already on the map.
-      if (!popup.isOpen()) popup.addTo(map);
+        .setLngLat(hit.lngLat)
+        .setHTML(
+          popupHtml(hit.activity, zhRef.current, {
+            clickableTags: Boolean(onTagClickRef.current),
+          })
+        );
+      // addTo() internally remove()s first, which fires 'close'. This is an
+      // internal open, not a user close, so preserve lock state.
+      if (!popup.isOpen()) {
+        preservePopupStateOnClose = true;
+        popup.addTo(map);
+        preservePopupStateOnClose = false;
+      }
       refreshPopupLayout();
     };
     const onEnter = (e: maplibregl.MapLayerMouseEvent) => {
       map.getCanvas().style.cursor = 'pointer';
-      if (pinnedRef.current !== null) return; // keep the pinned one
-      const f = e.features?.[0];
-      if (f) show(f);
+      const hit = byId(e.features?.[0]?.properties?.run_id);
+      if (!hit) return;
+
+      // Always preview the newly hovered point, even while another popup is
+      // locked. Leaving before three seconds restores the previous lock.
+      clearHoverLockTimer();
+      showHit(hit);
+      hoveredId = hit.activity.run_id;
+      hoverLockTimer = window.setTimeout(() => {
+        if (hoveredId !== hit.activity.run_id) return;
+        pinnedRef.current = hit.activity.run_id;
+        hoverLockTimer = null;
+      }, HOVER_LOCK_DELAY_MS);
     };
     const onLeave = () => {
       map.getCanvas().style.cursor = '';
-      if (pinnedRef.current === null) popup.remove();
+      clearHoverLockTimer();
+      hoveredId = null;
+      const pinned = byId(pinnedRef.current);
+      if (pinned) showHit(pinned);
+      else popup.remove();
     };
     const onClick = (e: maplibregl.MapLayerMouseEvent) => {
-      const f = e.features?.[0];
-      if (!f) return;
-      const hit = byId(f.properties?.run_id);
+      const hit = byId(e.features?.[0]?.properties?.run_id);
       if (!hit) return;
       clickedDot = true;
+      clearHoverLockTimer();
+      hoveredId = null;
+      showHit(hit);
       pinnedRef.current = hit.activity.run_id;
-      show(f);
       onSelectRef.current?.(hit.activity);
     };
     let clickedDot = false;
@@ -342,7 +409,9 @@ export function RouteMapCanvas({
         return;
       }
       void e;
-      if (pinnedRef.current !== null) popup.remove();
+      clearHoverLockTimer();
+      hoveredId = null;
+      if (popup.isOpen()) popup.remove();
     };
     const onStyleLoad = () => {
       styleReadyRef.current = true;
@@ -374,6 +443,8 @@ export function RouteMapCanvas({
       map.off('style.load', onStyleLoad);
       map.off('idle', onIdle);
       map.off('error', onError);
+      clearHoverLockTimer();
+      hoveredId = null;
       cancelAnimationFrame(layoutFrame);
       popupLayoutRef.current = () => {};
       popup.remove();
