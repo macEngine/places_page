@@ -217,15 +217,36 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
   font-size: 12px;
   line-height: 1.4;
-  pointer-events: none;
+  max-height: min(420px, calc(100vh - 32px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-muted) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  pointer-events: auto;
   text-align: left;
 }
-/* The popover itself lets the mouse pass through (so hover-through to the
-   next tile works); only its clickable parts take pointer events back. */
-.tile-popover .place-popup-link,
-.tile-popover .place-popup-img,
-.tile-popover .place-popup-tag {
-  pointer-events: auto;
+.tile-popover:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.tile-popover::-webkit-scrollbar {
+  width: 8px;
+}
+.tile-popover::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--color-muted);
+  background-clip: padding-box;
+}
+/* Unlike the compact tile itself, the popover is a scrollable detail view:
+   keep the whole screenshot available instead of cropping it to 170px. */
+.tile-popover .place-popup-img img {
+  height: auto;
+  max-height: none;
+  object-fit: contain;
 }
 .tile-popover::after {
   content: '';

@@ -58,7 +58,9 @@ function TilePopover({
   if (!open) return null;
   return (
     <div
-      role="tooltip"
+      role="region"
+      tabIndex={0}
+      aria-label={`${activity.name} · ${zh ? '地点详情' : 'Place details'}`}
       className="tile-popover"
       onClick={(e) => {
         const tag = tagFromClick(e.target);
@@ -730,7 +732,15 @@ export function PlacesPage({
                     onMouseEnter={() => setHoverId(a.run_id)}
                     onMouseLeave={() => setHoverId(null)}
                     onFocus={() => setHoverId(a.run_id)}
-                    onBlur={() => setHoverId(null)}
+                    onBlur={(event) => {
+                      if (
+                        !event.currentTarget.contains(
+                          event.relatedTarget as Node | null
+                        )
+                      ) {
+                        setHoverId(null);
+                      }
+                    }}
                   >
                     <TilePopover
                       activity={a}
