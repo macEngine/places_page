@@ -29,8 +29,6 @@ const LIGHT_STYLE =
 const DARK_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-const HOVER_LOCK_DELAY_MS = 1500;
-
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -270,13 +268,7 @@ export function RouteMapCanvas({
     };
     popupLayoutRef.current = refreshPopupLayout;
 
-    let hoverLockTimer: number | null = null;
-    let hoveredId: number | null = null;
     let preservePopupStateOnClose = false;
-    const clearHoverLockTimer = () => {
-      if (hoverLockTimer !== null) window.clearTimeout(hoverLockTimer);
-      hoverLockTimer = null;
-    };
 
     const bindPopupElement = () => {
       const element = popup.getElement();
@@ -299,8 +291,6 @@ export function RouteMapCanvas({
 
     popup.on('close', () => {
       if (preservePopupStateOnClose) return;
-      clearHoverLockTimer();
-      hoveredId = null;
       pinnedRef.current = null;
       cancelAnimationFrame(layoutFrame);
     });
@@ -317,20 +307,15 @@ export function RouteMapCanvas({
       const preferredWidth = 280;
       const popupHalfWidth = preferredWidth / 2;
       const edgePadding = 12;
+      const rightControlInset = 52;
+      const safeRight = container.clientWidth - rightControlInset;
       let anchor: NonNullable<maplibregl.PopupOptions['anchor']> = vertical;
       let availableWidth =
-        2 *
-        Math.min(
-          point.x - edgePadding,
-          container.clientWidth - point.x - edgePadding
-        );
+        2 * Math.min(point.x - edgePadding, safeRight - point.x - edgePadding);
       if (point.x < popupHalfWidth + edgePadding) {
         anchor = `${vertical}-left`;
-        availableWidth = container.clientWidth - point.x - edgePadding;
-      } else if (
-        point.x >
-        container.clientWidth - popupHalfWidth - edgePadding
-      ) {
+        availableWidth = safeRight - point.x - edgePadding;
+      } else if (point.x > safeRight - popupHalfWidth - edgePadding) {
         anchor = `${vertical}-right`;
         availableWidth = point.x - edgePadding;
       }
@@ -370,48 +355,21 @@ export function RouteMapCanvas({
       const hit = byId(e.features?.[0]?.properties?.run_id);
       if (!hit) return;
 
-      // Always preview the newly hovered point, even while another popup is
-      // locked. Leaving before three seconds restores the previous lock.
-      clearHoverLockTimer();
+      // Showing a popup locks it immediately. Pointer exit keeps the current
+      // popup; entering another dot replaces the lock without selecting it or
+      // changing the map camera.
       showHit(hit);
-      hoveredId = hit.activity.run_id;
-      hoverLockTimer = window.setTimeout(() => {
-        if (hoveredId !== hit.activity.run_id) return;
-        pinnedRef.current = hit.activity.run_id;
-        hoverLockTimer = null;
-      }, HOVER_LOCK_DELAY_MS);
+      pinnedRef.current = hit.activity.run_id;
     };
     const onLeave = () => {
       map.getCanvas().style.cursor = '';
-      clearHoverLockTimer();
-      hoveredId = null;
-      const pinned = byId(pinnedRef.current);
-      if (pinned) showHit(pinned);
-      else popup.remove();
     };
     const onClick = (e: maplibregl.MapLayerMouseEvent) => {
       const hit = byId(e.features?.[0]?.properties?.run_id);
       if (!hit) return;
-      clickedDot = true;
-      clearHoverLockTimer();
-      hoveredId = null;
       showHit(hit);
       pinnedRef.current = hit.activity.run_id;
       onSelectRef.current?.(hit.activity);
-    };
-    let clickedDot = false;
-    const onMapClick = (e: maplibregl.MapMouseEvent) => {
-      // click on empty map: unpin. The layer handler above runs first and
-      // flags dot clicks, so we do not re-query features here (the source may
-      // be mid-update after selection and return nothing).
-      if (clickedDot) {
-        clickedDot = false;
-        return;
-      }
-      void e;
-      clearHoverLockTimer();
-      hoveredId = null;
-      if (popup.isOpen()) popup.remove();
     };
     const onStyleLoad = () => {
       styleReadyRef.current = true;
@@ -420,7 +378,6 @@ export function RouteMapCanvas({
       map.on('mouseenter', 'place-circles', onEnter);
       map.on('mouseleave', 'place-circles', onLeave);
       map.on('click', 'place-circles', onClick);
-      map.on('click', onMapClick);
     };
     const onIdle = () => setStatus('ready');
     const onError = () => setStatus('error');
@@ -443,8 +400,6 @@ export function RouteMapCanvas({
       map.off('style.load', onStyleLoad);
       map.off('idle', onIdle);
       map.off('error', onError);
-      clearHoverLockTimer();
-      hoveredId = null;
       cancelAnimationFrame(layoutFrame);
       popupLayoutRef.current = () => {};
       popup.remove();
