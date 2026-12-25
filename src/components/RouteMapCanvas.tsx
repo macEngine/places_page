@@ -29,7 +29,7 @@ const LIGHT_STYLE =
 const DARK_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
-const HOVER_LOCK_DELAY_MS = 3000;
+const HOVER_LOCK_DELAY_MS = 1500;
 
 const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
