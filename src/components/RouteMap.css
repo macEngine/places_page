@@ -97,6 +97,20 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
   font-size: 12px;
   line-height: 1.4;
+  overflow: hidden;
+}
+.place-popup-wrap .place-popup {
+  max-height: var(--place-popup-max-height, min(65vh, 560px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  touch-action: pan-y;
+  padding-right: 4px;
+}
+.place-popup-wrap .place-popup:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 .place-popup-wrap .maplibregl-popup-tip {
   border-top-color: var(--color-card);
@@ -179,6 +193,13 @@
   width: 100%;
   max-height: 170px;
   object-fit: cover;
+}
+/* The map popup scrolls, so show the entire screenshot there. The wall tile
+   popover keeps the compact cropped thumbnail above. */
+.place-popup-wrap .place-popup-img img {
+  height: auto;
+  max-height: none;
+  object-fit: contain;
 }
 
 /* ---- wall tile popover (same body as the map popup) ---- */

@@ -71,6 +71,7 @@ export function RouteMapCanvas({
   const cameraRef = useRef<maplibregl.CameraOptions | null>(null);
   const fittedRef = useRef<unknown>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const popupLayoutRef = useRef<() => void>(() => {});
   const pinnedRef = useRef<number | null>(null);
   const pointsRef = useRef<{ activity: Activity; lngLat: [number, number] }[]>([]);
   const zhRef = useRef(false);
@@ -173,6 +174,7 @@ export function RouteMapCanvas({
             })
           );
         if (!popup.isOpen()) popup.addTo(map);
+        popupLayoutRef.current();
       } else {
         popup.remove();
       }
@@ -225,18 +227,73 @@ export function RouteMapCanvas({
       className: 'place-popup-wrap',
     });
     popupRef.current = popup;
-    popup.on('close', () => {
-      pinnedRef.current = null;
-    });
-    // Tag buttons inside the popup. MapLibre builds a fresh container on
-    // every open, so listen per 'open' and no listener is ever duplicated.
-    popup.on('open', () => {
-      popup.getElement()?.addEventListener('click', (e) => {
-        const tag = tagFromClick(e.target);
+
+    // Keep a popup inside the map viewport even when its image is tall. The
+    // body scrolls within whichever side of the anchor has more room. Re-run
+    // after lazy images load because MapLibre does not automatically position
+    // a popup again when late-loading content changes its height.
+    const boundPopupElements = new WeakSet<HTMLElement>();
+    let layoutFrame = 0;
+    const refreshPopupLayout = () => {
+      cancelAnimationFrame(layoutFrame);
+      layoutFrame = requestAnimationFrame(() => {
+        const element = popup.getElement();
+        if (!element || !popup.isOpen()) return;
+        const body = element.querySelector<HTMLElement>('.place-popup');
+        if (!body) return;
+
+        const mapHeight = map.getContainer().clientHeight;
+        const projected = map.project(popup.getLngLat());
+        const anchorY = Math.max(0, Math.min(mapHeight, projected.y));
+        const available = Math.max(anchorY, mapHeight - anchorY);
+        element.style.setProperty(
+          '--place-popup-max-height',
+          `${Math.max(96, Math.floor(available - 44))}px`
+        );
+
+        body.tabIndex = 0;
+        body.setAttribute('role', 'region');
+        const name = body
+          .querySelector<HTMLElement>('.place-popup-name')
+          ?.textContent?.trim();
+        body.setAttribute(
+          'aria-label',
+          `${zhRef.current ? '地点详情' : 'Place details'}${name ? `: ${name}` : ''}`
+        );
+
+        // Re-evaluate MapLibre's top/bottom anchor after the body height is
+        // capped. Calling the public setter schedules its normal position pass.
+        popup.setLngLat(popup.getLngLat());
+      });
+    };
+    popupLayoutRef.current = refreshPopupLayout;
+
+    const bindPopupElement = () => {
+      const element = popup.getElement();
+      if (!element || boundPopupElements.has(element)) return;
+      boundPopupElements.add(element);
+
+      // Let the popup consume scrolling gestures instead of zooming/panning
+      // the map underneath it. CSS overscroll-behavior handles scroll chaining.
+      const stopMapGesture = (event: Event) => event.stopPropagation();
+      element.addEventListener('wheel', stopMapGesture, { passive: true });
+      element.addEventListener('touchmove', stopMapGesture, { passive: true });
+      element.addEventListener('load', refreshPopupLayout, true);
+      element.addEventListener('click', (event) => {
+        const tag = tagFromClick(event.target);
         if (!tag) return;
-        e.stopPropagation();
+        event.stopPropagation();
         onTagClickRef.current?.(tag);
       });
+    };
+
+    popup.on('close', () => {
+      pinnedRef.current = null;
+      cancelAnimationFrame(layoutFrame);
+    });
+    popup.on('open', () => {
+      bindPopupElement();
+      refreshPopupLayout();
     });
     const byId = (id: unknown) =>
       pointsRef.current.find((p) => p.activity.run_id === Number(id));
@@ -253,6 +310,7 @@ export function RouteMapCanvas({
       // addTo() internally remove()s first, which fires 'close' and would
       // clear the pin — only attach when not already on the map.
       if (!popup.isOpen()) popup.addTo(map);
+      refreshPopupLayout();
     };
     const onEnter = (e: maplibregl.MapLayerMouseEvent) => {
       map.getCanvas().style.cursor = 'pointer';
@@ -300,7 +358,10 @@ export function RouteMapCanvas({
     map.on('style.load', onStyleLoad);
     map.on('idle', onIdle);
     map.on('error', onError);
-    const observer = new ResizeObserver(() => map.resize());
+    const observer = new ResizeObserver(() => {
+      map.resize();
+      refreshPopupLayout();
+    });
     observer.observe(containerRef.current);
     return () => {
       cameraRef.current = {
@@ -313,6 +374,8 @@ export function RouteMapCanvas({
       map.off('style.load', onStyleLoad);
       map.off('idle', onIdle);
       map.off('error', onError);
+      cancelAnimationFrame(layoutFrame);
+      popupLayoutRef.current = () => {};
       popup.remove();
       popupRef.current = null;
       pinnedRef.current = null;
@@ -333,6 +396,7 @@ export function RouteMapCanvas({
       frame = requestAnimationFrame(() => {
         mapRef.current?.resize();
         fitPlaces();
+        popupLayoutRef.current();
       });
     };
     document.addEventListener('fullscreenchange', onFullscreen);
